@@ -1,6 +1,94 @@
 {
   "games": [
     {
+      "id": "gai-simulator",
+      "title": "GAI Simulator",
+      "category": "Sarguzasht",
+      "tags": [
+        "gai",
+        "yhxx",
+        "inspektor",
+        "simulyator",
+        "3d",
+        "shahar",
+        "mashina",
+        "jarima"
+      ],
+      "thumb": "games/gai-simulator/thumb.jpg",
+      "path": "games/gai-simulator/index.html",
+      "featured": false,
+      "added": "2026-12-05",
+      "short": "YHXX inspektori bo'lib shaharda mashinalarni to'xtating, haydovchilarni tekshiring va qaror qiling.",
+      "description": "GAI Simulator — brauzerda o'ynaladigan, birinchi shaxs ko'rinishidagi 3D o'zbekcha simulyator. Siz yo'l harakati xavfsizligi xodimi (YHXX) sifatida shahar ko'chalarida navbatchilik qilasiz. Chekka qatordagi mashinalarni to'xtatib, haydovchining hujjatlari, kamari, texnik holati va saloni kabi narsalarni tekshirasiz, aybi isbotlangan bo'lsa jarima yozasiz.\n\nHar bir haydovchining o'z ismi, xarakteri va bahonasi bor. Ular aktyor, sehrgar, kosmonavt, blogger yoki malika bo'lib chiqishi mumkin. Jarimadan keyin ba'zilar yig'laydi, ba'zilari haqorat qilib ketadi, ba'zilari esa sizga tashlanadi, shunda jismoniy kuch ishlatishga to'g'ri keladi. Yo'lda to'y karvonlari, taksi, limuzin, maktab avtobusi va neon chiroqli mashinalar ham uchraydi. Ba'zan qidiruvdagi jinoyatchi yoki shoshilinch bo'lib ko'ringan \"yolg'on bahonachi\" ham chiqib qoladi.\n\nPul topib do'kondan yangi jihozlar sotib oling: tezroq yurish uchun krossovka va motosikl, uzoqdan to'xtatish uchun megafon va dron, dalil topishga yordam beradigan skaner, jang uchun bronejilet va boks qo'lqopi. Lekin ehtiyot bo'ling: pora olsangiz, \"ichki nazorat\" sizni ishdan haydashi mumkin. O'yin kompyuter va telefonda ishlaydi, o'rnatish talab qilinmaydi.",
+      "howto": [
+        "Smenani boshlang va shahar ko'chasida yuring",
+        "Chekka qatordagi mashinaga qarab to'xtatish tugmasini bosing",
+        "Haydovchini tekshiring: hujjat, kamar, alkotester, texnik holat, salon va boshqalar",
+        "Ayb topilsa, dalil chiqadi. Isbotsiz jarima yozmang!",
+        "Haydovchi bilan gaplashing, bahonasini eshiting",
+        "Qaror qiling: jarima yozing, og'ir jinoyatda mashinani jarima maydoniga oling yoki qo'yib yuboring",
+        "Jarimadan keyin haydovchi jahl qilsa yoki urishsa, jangda yuting",
+        "Topgan pulingizga do'kondan jihozlar sotib oling",
+        "Smena rejasini bajarib, keyingi darajaga o'ting. Pora olishdan ehtiyot bo'ling!"
+      ],
+      "controls": [
+        [
+          "W A S D",
+          "Yurish"
+        ],
+        [
+          "Shift",
+          "Yugurish"
+        ],
+        [
+          "Sichqoncha",
+          "Atrofga qarash"
+        ],
+        [
+          "E",
+          "Mashinani to'xtatish"
+        ],
+        [
+          "Space",
+          "Hushtak chalish (jangda: urish)"
+        ],
+        [
+          "B",
+          "Himoya (jangda)"
+        ],
+        [
+          "F",
+          "Do'konga kirish"
+        ],
+        [
+          "Telefon: chap joystik",
+          "Yurish"
+        ],
+        [
+          "Telefon: ekranni surish",
+          "Atrofga qarash"
+        ],
+        [
+          "Telefon: 🛑",
+          "To'xtatish"
+        ],
+        [
+          "Telefon: 📣",
+          "Hushtak"
+        ],
+        [
+          "Telefon: 🏪",
+          "Do'kon"
+        ],
+        [
+          "Telefon: 🏃",
+          "Yugurish"
+        ]
+      ],
+      "mobile": true,
+      "age": "12+"
+    },
+    {
       "id": "roast-mashinasi",
       "title": "Roast mashinasi",
       "category": "Hazil",
