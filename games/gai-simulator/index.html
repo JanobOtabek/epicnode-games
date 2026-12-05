@@ -1,0 +1,324 @@
+<!DOCTYPE html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>GAI Simulator</title>
+<style>
+:root{--bg:#0f172ad9;--ln:#ffffff2a;--gold:#fbbf24}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fd3ff;font-family:system-ui,sans-serif;color:#fff}
+canvas{display:block}
+.gl{background:var(--bg);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--ln);border-radius:16px;box-shadow:0 8px 30px #0006}
+#hud{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:10px;display:flex;gap:8px;flex-wrap:wrap}
+#hud div{padding:6px 12px;font-weight:700}
+#goal{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:10px;padding:8px 12px;width:190px;font-size:13px}
+#bar{height:8px;background:#fff3;border-radius:6px;margin-top:6px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#34d399,#fbbf24);transition:width .4s}
+#cross{position:fixed;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #0008;pointer-events:none}
+#prompt{position:fixed;left:50%;top:60%;transform:translateX(-50%);padding:10px 20px;font-weight:700;display:none}
+#tip{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);padding:7px 14px;font-size:12px;white-space:nowrap;max-width:94vw;overflow:hidden}
+kbd{background:#fff;color:#111;border-radius:6px;padding:1px 7px;margin:0 3px;font-weight:700}
+#toast{position:fixed;top:72px;left:50%;transform:translateX(-50%);padding:10px 18px;font-weight:700;display:none;z-index:9;text-align:center;max-width:90%}
+.p{position:fixed;display:none;z-index:5;box-sizing:border-box;padding:14px;max-height:92vh;overflow:auto}
+#intro,#shop,#over{left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,92vw)}
+#dlg{right:12px;top:50%;transform:translateY(-50%);width:min(370px,94vw)}
+.p button{margin:3px;padding:9px 12px;border:0;border-radius:10px;background:linear-gradient(#3b82f6,#1d4ed8);color:#fff;font-size:14px;font-weight:600;cursor:pointer}.p button:disabled{opacity:.4}
+#chk{display:grid;grid-template-columns:1fr 1fr;gap:0}#chk button{margin:2px;font-size:12px}
+#say{background:#fff;color:#222;border-radius:14px;padding:10px;margin:8px 0;min-height:42px;font-size:14px}
+.hd{display:flex;align-items:center;gap:10px}#face{font-size:46px}.sm{font-size:12px;opacity:.7;margin-top:6px}
+#log div{font-size:12px;padding:4px 0;border-bottom:1px dashed #fff3}
+#ev{position:fixed;top:calc(58px + env(safe-area-inset-top,0px));left:10px;padding:6px 12px;font-weight:700;display:none;font-size:13px}
+.bb{display:inline-block;width:70px;height:8px;background:#fff3;border-radius:6px;vertical-align:middle;overflow:hidden}.bb i{display:block;height:100%;background:linear-gradient(90deg,#fbbf24,#ef4444)}
+select{width:100%;padding:8px;margin:6px 0;font-size:13px;border-radius:8px}
+#fine{background:linear-gradient(#f59e0b,#d97706)}#free{background:linear-gradient(#10b981,#059669)}
+canvas{touch-action:none}#tc{display:none}.touch #tc{display:block}.touch #tip{display:none}
+#joy{position:fixed;left:18px;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:130px;height:130px;border-radius:50%;background:#ffffff22;border:2px solid #fff6;z-index:3;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:#ffffffaa}
+#tbs{position:fixed;right:14px;bottom:calc(24px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(2,64px);gap:10px;z-index:3}
+.tb{width:64px;height:64px;border-radius:50%;border:2px solid #fff8;background:#1d4ed8cc;color:#fff;font-size:26px;touch-action:none;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:0;margin:0}.tb small{font-size:10px}
+</style></head><body>
+<div id="hud"><div class="gl" id="m"></div><div class="gl" id="s"></div><div class="gl" id="x"></div><div class="gl" id="sus"></div></div>
+<div id="goal" class="gl"><span id="gt"></span><div id="bar"><i id="bi"></i></div></div>
+<div id="ev" class="gl"></div><div id="cross"></div><div id="prompt" class="gl"></div>
+<div id="tip" class="gl"><kbd>WASD</kbd> yurish <kbd>Shift</kbd> yugurish <kbd>Sichqoncha</kbd> qarash <kbd>E</kbd> toʻxtatish <kbd>F</kbd> doʻkon <kbd>Space</kbd> hushtak</div><div id="toast" class="gl"></div>
+<div id="intro" class="p gl" style="display:block;text-align:center"><h1 style="margin:0">🚓 GAI Simulator</h1><p>Siz YHXX xodimisiz! Mashinaga qarab <kbd>E</kbd> bosing — u sekin toʻxtaydi va haydovchi tushadi. Tekshiring, gaplashing, <b>isbotlangan</b> aybga jarima yozing. Begunohga yozsangiz — pul ketadi! Ogʻir jinoyat boʻlsa — 🚛 jarima maydoniga oling. Jarimadan keyin baʼzilar yigʻlaydi, baʼzilar jahl bilan ketadi, baʼzilar <b>urishadi</b> 🥊! Faqat chekka qatordagi mashinalarni toʻxtatish mumkin. Shaharda tasodifiy voqealar boʻladi, ⚠️ shoshilinch va 🚨 qidiruvdagi mashinalarga eʼtibor bering! Baʼzi haydovchilar <b>pora</b> taklif qiladi — olish yoki olmaslik vijdoningizga havola, lekin koʻp olsangiz ishdan haydalasiz!</p><button id="go" style="font-size:18px">▶ Smenani boshlash</button></div>
+<div id="dlg" class="p gl"><div class="hd"><div id="face"></div><div><b id="nm"></b></div></div><div id="say"></div><div id="bribe" style="display:none;background:#7f1d1d66;border:1px dashed #f87171;border-radius:12px;padding:8px;margin-bottom:6px"><div class="sm" style="margin:0 0 4px">💵 Pora taklifi — qaror vijdoningizga havola. Ichki nazorat kuzatishi mumkin 👀</div><button id="bt">💵 Olish</button><button id="br">🚫 Rad etish</button></div>
+<div class="sm">1️⃣ Tekshiring (ayb topilsa — dalil chiqadi)</div><div id="chk"></div>
+<div class="sm">2️⃣ Gaplashing</div><button id="talk">💬 Gaplashish</button><div id="log"></div>
+<div class="sm">3️⃣ Qaror</div><select id="sel"></select><div><button id="fine">🧾 Jarima yozish</button><button id="free">👋 Qoʻyib yuborish</button><button id="tow" style="background:linear-gradient(#ef4444,#991b1b)">🚛 Jarima maydoniga olish</button></div></div>
+<div id="fight" class="p gl" style="left:50%;bottom:70px;transform:translateX(-50%);width:min(420px,94vw);text-align:center"><b>🥊 Jang! <span id="fn"></span></b><div class="sm">Haydovchi <span class="bb" style="width:140px"><i id="fe" style="width:100%"></i></span></div><div class="sm">Siz <span class="bb" style="width:140px"><i id="fp" style="width:100%"></i></span></div><button id="fh" style="font-size:18px">👊 Urish (Space)</button><button id="fbk">🛡️ Himoya (B)</button></div>
+<div id="tc"><div id="joy"><div id="knob"></div></div><div id="tbs"><button class="tb" id="tE">🛑<small>E</small></button><button class="tb" id="tW">📣<small>Hushtak</small></button><button class="tb" id="tF">🏪<small>F</small></button><button class="tb" id="tR">🏃<small>Yugur</small></button></div></div>
+<div id="over" class="p gl" style="text-align:center"><h1 style="margin:0">🚨 Ishdan haydaldingiz!</h1><p id="om"></p><p id="os"></p><button onclick="location.reload()">🔄 Qayta boshlash</button></div>
+<div id="shop" class="p gl"><h2 style="margin:0 0 6px">🏪 Doʻkon</h2><div id="items"></div><button id="cls">Yopish</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),R=a=>a[Math.random()*a.length|0];
+let AC,started=false;
+function tone(a,b,d,t='square',v=.15,dl=0){if(!started)return;try{AC=AC||new AudioContext();if(AC.state=='suspended')AC.resume();const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime+dl;o.type=t;o.frequency.setValueAtTime(a,s);o.frequency.exponentialRampToValueAtTime(b,s+d);g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g);g.connect(AC.destination);o.start(s);o.stop(s+d)}catch(e){}}
+const S={whistle:()=>{tone(2000,2600,.15,'sine',.2);tone(2600,2000,.2,'sine',.2,.15)},honk:()=>tone(300,260,.3,'sawtooth',.1),boing:()=>{tone(150,700,.2,'sine',.25);tone(700,200,.2,'sine',.2,.2)},cry:()=>{for(let i=0;i<5;i++)tone(800,300,.3,'sawtooth',.1,i*.3)},cash:()=>{tone(1200,1800,.1,'square',.1);tone(1800,2600,.2,'square',.1,.1)},bad:()=>tone(220,70,.5,'sawtooth',.2),thud:()=>tone(100,40,.15,'square',.2)};
+const V=[
+["docs","Haydovchilik guvohnomasi yoʻq",150,"Guvohnoma oʻrniga kutubxona kartasi chiqdi 📚"],
+["docs","Guvohnoma muddati oʻtgan",120,"Guvohnoma 2009-yilda tugagan, rasmi esa boshqa odamga oʻxshaydi 📷"],
+["docs","Texpasport yoʻq",130,"Texpasport oʻrniga qaynonasining telefon raqami yozilgan qogʻoz"],
+["ins","Sugʻurta (OSAGO) yoʻq",100,"Sugʻurta polisi — bu avtomoyka kuponi 🧼"],
+["belt","Xavfsizlik kamari taqilmagan",80,"Kamar oʻrniga galstuk bogʻlangan 👔"],
+["belt","Bola kreslosiz oʻtiribdi",120,"Bola kreslo oʻrniga yuk qutisi ustida oʻtiribdi 📦"],
+["alco","Mast holda haydash",300,"Alkotester qizil chiroq yoqib, qattiq signal berdi 🧪",1],
+["tech","Chiroqlar ishlamaydi",90,"Chiroq oʻrniga telefon fonari yopishtirilgan 🔦"],
+["tech","Tonirovka haddan ortiq",90,"Oynalar shunchalik qora — ichkarida hech kim koʻrinmaydi 🕶️"],
+["tech","Shinalari yeyilgan",100,"Shina silliq, xuddi bilyard shari kabi 🎱"],
+["tech","Yuk ortiqcha",110,"Bagajda 3 ta shkaf va muzlatgich 🧊"],
+["speed","Tezlikni oshirish",200,"Radar: 140 km/s, zonada esa 60! 🚀"],
+["speed","Qizil chiroqda oʻtish",180,"Videoda svetofor qizil, haydovchi koʻz qisib oʻtgan 🚦"],
+["phone","Telefonda gaplashish",80,"Chap qoʻlda telefon, oʻng qoʻlda planshet 📱"],
+["phone","Haydab turib video koʻrish",110,"Ekranda kulgili videolar 😂"],
+["phone","Musiqa haddan ortiq baland",70,"Dinamikdan 3 koʻcha narida eshitiladi 🔊"],
+["plate","Davlat raqami iflos",90,"Raqam loy bilan qoplangan, faqat \"X\" koʻrinadi 💩"],
+["plate","Qalbaki davlat raqami",250,"Raqam qogʻozga flomaster bilan chizilgan ✏️",1,"fake"],
+["who","Voyaga yetmagan haydovchi",400,"Haydovchi 13 yoshda, oyogʻi zoʻrgʻa pedalga yetadi, hujjati yoʻq 🧒",1,"kid"],
+["docs","Qalbaki haydovchilik guvohnomasi",350,"Guvohnomadagi muhr rasmdan kesib yopishtirilgan 🖨️",1,"fake"],
+["tech","Avariyadan qochib ketgan",450,"Bamperda boshqa mashinaning boʻyogʻi va singan chiroq parchalari 💥",1,"run"],
+["plate","Oʻgʻirlangan mashina",500,"Raqam bazada: \"oʻgʻirlangan\" deb qidiruvga berilgan 🚨",1,"stolen"],
+["cab","Bank qaroqchiligi",400,"Orqada pul solingan qop va niqob 🎒🕶️",1],
+["cab","Doʻkon talash (texnika oʻgʻirligi)",350,"Orqada oʻnlab yangi telefon va televizorlar, cheklari yoʻq 📺",1],
+["docs","Qamoqdan qochgan",500,"Hujjatlar boshqa ismga, ichida qamoqxona maʼlumotnomasi 📋",1],
+["cab","Soxta pul tarqatish",450,"Salonda soxta banknotlar bogʻlami, rangi hatto yashil emas 💵",1],
+["plate","Avtomobil oʻgʻrisi",400,"Mashinada 3 xil raqam, hammasi boshqa shahardan 🔢",1]];
+const C={docs:"📄 Hujjatlar",ins:"🛡️ Sugʻurta",belt:"🔒 Kamar",alco:"🧪 Alkotester",tech:"🔧 Texnik holat",speed:"📡 Radar/Video",phone:"📱 Telefon/Musiqa",plate:"🔢 Raqam",who:"🧒 Haydovchi shaxsi",cab:"🚗 Salon"};
+function pickVi(){let i;do{i=Math.random()*22|0}while((V[i][0]=="alco"&&Math.random()<.6)||(i>=18&&Math.random()<.5));return i}
+const A=["Aka, ","Qasam ichaman, ","Ishoning, ","Voy-voy, ","Akajon, ","Birodar, ","Janob inspektor, ","Ie, nima gap, ","Menga qarang, ","Inspektor aka, ","Ustoz, ","Rahmat sizga, lekin "];
+const EX={
+docs:{m:["guvohnomam kimyoviy tozalashda, shanba kuni olib kelaman 🧼","akam sizning boshligʻingiz bilan bir sinfda oʻqigan 🤝","hujjatlarni ukam oʻyin qilib yashirib qoʻygan 🕹️"],f:["hujjatlar qizim sumkasida qolib ketdi, sumka esa dugonamda 👜","sumkamni almashtirgandim, hujjatlar eski sumkada qoldi 👛","guvohnomadagi rasmim yoqmadi, yangisini tushirishga ketyapman 📸"]},
+ins:{m:["sugʻurtam bor, faqat u maʼnaviy 🙏","men juda omadlimanki, sugʻurta kimga kerak?","sugʻurtani ertaga toʻlayman, bugun akam qarz olgan 🤝"],f:["sugʻurtani erim toʻlashi kerak edi, unutibdi 😤","sugʻurta polisi yangi sumkamga sigʻmadi 👜","men juda ehtiyotkor haydayman, sugʻurta kerak emas deb oʻyladim 😇"]},
+belt:{m:["kamar meni boʻgʻadi, bu kamar tashkiliy xato 😤","kamarni taqsam, koʻylagim ezilib qoladi 👔","men Alloh bilan hisob qilganman, kamarga ehtiyoj yoʻq 🙏"],f:["kamar yangi koʻylagimni ezib qoʻyadi 👗","kamarni taqsam, sochim buzilib ketadi 💇‍♀️","kamar taqqan edim, sizni koʻrib yechib qoʻydim 😳"]},
+alco:{m:["bu valerian! Shunchaki shirin valerian 🌿","alkotesteringiz buzuq, mening nafasim — yalpiz! 🌿","tish pastasi ichida spirt koʻp ekan, qasam ichaman 🪥"],f:["bu atir-ku! Yangi atirimning hidi 🌸","sochimga lak sepgandim, spirt hidi shundan 💇‍♀️","tish pastasi yangi, spirtli ekan, qasam ichaman 🪥"]},
+tech:{m:["chiroqlarim kunduzi koʻrinmaydi, kechasi esa men uxlayman 🌞","shinam eskirmagan — vintaj, hozir hamma shunday yuradi 😎","tonirovka quyoshdan, terim nozik 😅"],f:["tonirovka quyoshdan, yuzimning terisi nozik 🧴","chiroqlarni yoqsam akkumulyator ketib qoladi, tejayapman 🔋","shinalarim moda, hozir hamma shunaqa yuradi 😎"]},
+speed:{m:["tezlikni mashina oʻzi oshirdi, men yoʻlovchiman 🤖","radaringiz xato, men 40 yurgandim, vaqt tezlashib ketdi ⏩","futbol boshlanib qoldi, gol oʻtkazib yuboraman! ⚽"],f:["sartaroshga kechikyapman, navbatim oʻtib ketadi 💇‍♀️","dugonamning toʻyiga kechikyapman, kelinning ortidan yurishim kerak 👰","qizil chiroq menga yashil boʻlib koʻrindi, koʻzimga rahmat 🚦"]},
+phone:{m:["telefon qoʻlimga yopishib qoldi, men uni olib tashlamoqchi edim 🤳","bu telefon emas, kalkulyator! Jarimangizni hisoblayapman 🧮","navigator \"chapga buring\" dedi, men tushunmadim, savol berdim ❓"],f:["oyim qoʻngʻiroq qilgan, javob bermasam xafa boʻladi 😱","bu telefon emas — koʻzgu, lablarim yaxshi chiqdimi, tekshirdim 💄","selfi olayotgandim, burchakni topolmadim 🤳"]},
+plate:{m:["raqam iflos emas — bu maxsus \"yashirin rejim\" raqami 🕵️","raqamni uyga olib borib yuvaman, keyin qaytaraman 🧽","raqam dizayn, hozir moda shunday 🎨"],f:["raqamni kecha qizim bezatgan, juda chiroyli chiqdi 🎨","raqam loyga botib qolgan, tuflim ham toza emas 👠","raqamni ertaga kimyoviy tozalashga olib boraman 🧽"]},
+kid:{m:["dadam bir daqiqaga ketdi, men faqat saqlab turgandim 🙈","men aslida kattaman, faqat boʻyim past 📏","maktabga kechikyapman, avtobus yoʻq edi 🎒"],f:["oyim sartaroshga kirdi, men faqat mashinani qizdirib turgandim 🙈","men aslida kattaman, faqat boʻyim past 📏","dugonalarimga mashinada yurishni koʻrsatmoqchi edim 🎀"]},
+fake:{m:["bu qalbaki emas, bu — dizaynerlik ish! 🎨","do‘stim yasab bergan, men tekshirmagan edim 🤷","bu nusxa, asl nusxasi uyda sandiqda 📦"],f:["dugonam yasab bergan, chiroyli chiqibdi-ku? 💅","bu qalbaki emas — bu moda aksessuari 👜","asl nusxasi uyda, bu esa zaxira nusxa 📄"]},
+run:{m:["men hech narsani sezmadim, mashinam qattiq edi 🛡️","bamperdagi iz eski, kechagi ham emas 🤷","u mashina oʻzi kelib urdi, men esa toʻxtamay ketdim 😰"],f:["men qoʻrqib ketdim, shuning uchun toʻxtamay ketdim 😰","bamperdagi iz — gul boʻyogʻi 🌷","urilganini sezmadim, musiqa baland edi 🎶"]},
+stolen:{m:["mashinani akam sovgʻa qilgan, hujjatlari yoʻlda 📦","sotib olganman, sotuvchining ismi esimda yoʻq 🤔","bu mening mashinam, shunchaki raqami boshqacha 😅"],f:["mashinani erim bergan, hujjatini unutgan 😤","onamdan oldim, onam esa — begona kishidan 😬","ha, bu mening mashinam, faqat rangi boshqa edi 🎨"]}};
+const exc=c=>R(A)+R(EX[V[c.vi][5]||V[c.vi][0]][c.gen]);
+const OKS=["Men qonunni hurmat qilaman, aka! 😇","Hujjatlarim joyida, tekshiravering 😊","Nega toʻxtatdingiz? Men hech narsa qilmadim!","Ishga kechikyapman, tezroq boʻling 🙏","Qani, nima gap? Hammasi joyida-ku 🤷"];
+const CRYM=["Hu-hu-hu, oyligim-ey! 😭","Nega men?! Nega?! 😭","Bu mening bayram pulim edi! 😭","Qaynonam bilib qolsa meni oʻldiradi! 😭"],CRYF=["Voy onajon... jarima... 😭","Endi bolalarimga qanday qarayman... 😭","Yuragim sinyapti, yuragim! 💔😭","Bu pul yangi koʻylagimga edi... 😭"];
+const ANGM=["Sizdek inspektorni koʻrmaganman! Bu haqorat! 🤬","Xoʻp, ketdim! Lekin bu hali tugamadi! 😡","Mening ham tanishlarim bor, keyin koʻrishamiz! 😤"],ANGF=["Ayol kishiga jarima yozish uyat! Yoʻq, siz uyalmaysiz-da! 😤","Koʻrib qoʻying, men sizni shikoyat qilaman! 🤬","Voy, qanday odamsiz oʻzi, koʻzimga qarab turib... 😡"];
+const FTM=["Sen menga jarima yozasanmi?! Qani chiq, gaplashamiz! 😡👊","Bu masalani mushtlarim bilan hal qilamiz! 🤜","Men seni koʻrsataman! Kel bu yoqqa! 🥊"],FTF=["Menga jarima yozasanmi?! Sumkam bilan gaplashasan! 👜👊","Ayol kishiga qoʻl koʻtarma deb oʻrgatishmaganmi?! Mana senga! 😡","Qani kel bu yoqqa, ikkimiz ochiq gaplashamiz! 🥊"];
+const KID=["Men... men katta odamman! Dadam yoʻlda kutyapti 😳","Salom! Bu mening mashinam, hozir kattalardek haydayapman 🧒","Voy... siz ota-onamga aytmaysiz-a? 🥺"];
+const GR=["Assalomu alaykum, inspektor! Nima gap?","Nega toʻxtatdingiz? Shoshib turibman!","Salom! Men nima qildim?","Aka, men shunchaki yoʻl qidiryapman, bu yoʻl toʻgʻrimi? 🗺️"];
+const QM=[["🎭 Aktyor","Men aktyorman! Hozir filmga suratga tushyapmiz, kameralar qani? 🎬","Siz ham rolga kelganmisiz? Men bosh qahramonman! 🎭"],["🧙 Sehrgar","Abrakadabra! Mashinam gʻoyib boʻlishi kerak edi... nega koʻrinib turibdi? 🪄","Bir sehr koʻrsataymi? Jarima qogʻozingiz gulga aylanadi! ✨"],["🚀 Kosmonavt","Men Oy bazasidan kelyapman, bu yerda tortishish juda kuchli ekan 🌕","Tezlikni oshirmadim, shunchaki orbitaga chiqayotgandim 🛰️"],["🕺 Raqqos","Inspektor aka, toʻxtamang, ritm ketib qoladi! Tam-tam-tam 💃","Menga musiqa kerak, jarima keyin! 🎶"],["🔬 Olim","Men yangi yoqilgʻi ixtiro qildim, shuning uchun mashinam shunday ketayapti 🔬","Hisoblab chiqdim: sizning jarimangiz nazariy jihatdan mavjud emas 📐"],["🤡 Masxaraboz","Hi-hi-hi! Jarima yozasizmi? Men ham sizga oʻyinchoq pul beraman! 🤡","Siz doim jiddiymisiz? Ana, kuling! 😄"],["🥷 Ninja","Sh-sh-sh... meni koʻrmadingiz, men ninjaman 🥷","Men koʻrinmasman, siz shunchaki xayol surayapsiz 🌫️"]];
+const QF=[["👸 Malika","Men hozir tojni toʻgʻrilayapman, bir daqiqa, inspektor! 👑","Ayol kishiga yon berish — mardlik belgisi 💅"],["💅 Goʻzallik ustasi","Voy, siz charchagan koʻrinasiz, yuz niqobi qoʻyib bersam-chi? 💆‍♀️","Tirnoqlarim qurimagan, rulni qiyin ushlayapman 💅"],["🧚 Sehrgar qiz","Men parilar mamlakatidan keldim! 🪄","Bir tilak tilang — jarima yoʻqolsin! ✨"],["🎤 Qoʻshiqchi","Konsertga kechikyapman! Avtograf kerakmi? 🎤","Hozir sizga qoʻshiq aytib beraman, jarima oʻrniga! 🎶"],["📸 Blogger","Salom, obunachilar! Hozir inspektor bilan jonli efirdamiz 📸","Bu videoni millionlab odam koʻradi, jilmayib turing! 🤳"],["🕵️ Detektiv qiz","Men yashirin vazifadaman, hech kimga aytmang 🕵️‍♀️","Siz meni tanimadingizmi? Men maxfiy agentman! 🔍"],["🩺 Shifokor qiz","Bemorga yetib borishim kerak, tez yordam shu — men! 🩺","Sizning tomir urishingiz tez ekan, tinchlanib oling 🩺"]];
+const TL={wed:["Toʻyga ketayapmiz! Mashinam bezatilgan, koʻrmayapsizmi? 💍","Kelin-kuyov kutib turibdi, tezroq boʻling! 🎊"],taxi:["Yoʻlovchi kutyapti, har daqiqa — pul! 🚕","Men taksiman, hamma yoʻlni bilaman, faqat bu yerni bilmayman 🗺️"],limo:["Bu mening limuzinim, bu yerda ikki marta burilish kerak 🛻","Mashinam uzun, jarima ham uzun boʻladimi? 😅"],bus:["Men maktab avtobusini haydayman... bolalar tushib ketgan, endi yolgʻizman 🚌","Bu yerda toʻxtash joyi bormi? 🚏"],clown:["Mashinamni bolalar boʻyashdi, juda chiroyli-ku? 🎨","Rangdor mashina — rangdor kayfiyat! 🌈"],neon:["Neon chiroqlarim faqat kechasi yonadi, hozir kunduz, aldanmang! ✨","Mashinam tyuning qilingan, motor ovozi ham musiqa! 🎵"]};
+const TI={wed:"💒",taxi:"🚕",limo:"🛻",bus:"🚌",clown:"🌈",neon:"✨"},TY=Object.keys(TI),TCOL={wed:0xffffff,taxi:0xffcc00,limo:0x111111,bus:0xf59e0b,neon:0xff44cc};
+const NM=["Bobur","Jasur","Sardor","Otabek","Rustam","Ulugʻbek","Aziz","Farhod"],NF=["Aziza","Dilnoza","Malika","Gulnora","Zarina","Nodira","Madina","Sevara"],FM=["👨","👴","🧔","🥸","🤠","👱‍♂️"],FF=["👩","👵","👱‍♀️","👩‍🦰","👩‍🦱"];
+S.door=()=>tone(160,90,.18,'square',.15);S.step=()=>tone(110,60,.05,'square',.04);
+const sc=new THREE.Scene();sc.background=new THREE.Color(0x8fd3ff);sc.fog=new THREE.Fog(0x8fd3ff,100,380);
+const cam=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,600);cam.rotation.order='YXZ';sc.add(cam);
+const rd=new THREE.WebGLRenderer({antialias:true});rd.setSize(innerWidth,innerHeight);rd.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(rd.domElement);
+addEventListener('resize',()=>{rd.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
+sc.add(new THREE.HemisphereLight(0xffffff,0x557744,.95));const dl=new THREE.DirectionalLight(0xfff2cc,.7);dl.position.set(50,100,30);sc.add(dl);
+const M=c=>new THREE.MeshLambertMaterial({color:c});
+const box=(w,h,d,c,x,y,z,p=sc)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);p.add(m);return m};
+function spr(t,s=3){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.font='100px serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,64,70);const m=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));m.scale.set(s,s,1);return m}
+box(900,1,900,0x5fa84a,0,-.5,0);box(700,.1,26,0x333333,0,.05,0);box(26,.1,700,0x333333,0,.06,0);
+const dg=new THREE.BoxGeometry(4,.12,.4),dm=M(0xffffff);
+for(let i=-340;i<=340;i+=10)for(const o of [-6,6]){let a=new THREE.Mesh(dg,dm);a.position.set(i,.12,o);sc.add(a);a=new THREE.Mesh(dg,dm);a.rotation.y=Math.PI/2;a.position.set(o,.13,i);sc.add(a)}
+box(700,.13,.4,0xffcc00,0,.12,0);box(.4,.13,700,0xffcc00,0,.13,0);
+for(const s of[-1,1]){box(700,.15,3,0xc4c4c4,0,.08,s*14.5);box(3,.15,700,0xc4c4c4,s*14.5,.09,0);for(let i=-60;i<=60;i+=30)if(i){box(.2,6,.2,0x444444,i,3,s*14.5);box(1.2,.3,.6,0xffee88,i,6.1,s*14.5);box(.2,6,.2,0x444444,s*14.5,3,i);box(.6,.3,1.2,0xffee88,s*14.5,6.1,i)}}
+for(let z=-12;z<=12;z+=2){box(3,.14,.9,0xffffff,17,.14,z);box(.9,.14,3,0xffffff,z,.15,17)}
+const wc=document.createElement('canvas');wc.width=wc.height=64;{const x=wc.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,64,64);x.fillStyle='#4f6f8f';for(let i=0;i<4;i++)for(let j=0;j<4;j++)x.fillRect(i*16+3,j*16+4,10,9)}
+const wt=new THREE.CanvasTexture(wc);wt.wrapS=wt.wrapT=THREE.RepeatWrapping;
+for(let i=0;i<220;i++){const x=(Math.random()-.5)*480,z=(Math.random()-.5)*480;if(Math.abs(x)<18||Math.abs(z)<18||(Math.abs(x)<80&&Math.abs(z)<80))continue;const h=10+Math.random()*60,w=8+Math.random()*10,d=8+Math.random()*10,tx=wt.clone();tx.needsUpdate=true;tx.repeat.set(w/8,h/8);const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:new THREE.Color().setHSL(Math.random(),.3,.7),map:tx}));m.position.set(x,h/2,z);sc.add(m)}
+const lg0=new THREE.IcosahedronGeometry(2.2,0);
+for(let i=0;i<50;i++){const x=(Math.random()-.5)*140,z=(Math.random()-.5)*140;if(Math.abs(x)<18||Math.abs(z)<18||Math.hypot(x-32,z-32)<14||Math.hypot(x-22,z-22)<6)continue;box(.8,3.5,.8,0x6b4423,x,1.7,z);for(const[dx,dy,s]of[[0,5,1],[.8,6.6,.7],[-.7,4.2,.8]]){const l=new THREE.Mesh(lg0,M(R([0x2e8b2e,0x3a9d3a,0x267326])));l.position.set(x+dx,dy,z);l.scale.setScalar(s);sc.add(l)}}
+box(14,8,10,0xffcc00,32,4,32);box(15,1,11,0xdd3333,32,8.5,32);const sg=spr('🏪',9);sg.position.set(32,13,32);sc.add(sg);
+// first-person hands
+const hand=new THREE.Group();hand.position.set(.42,-.45,-.25);cam.add(hand);
+box(.16,.16,.55,0x1e40af,0,0,-.3,hand);box(.13,.13,.13,0xf1c27d,0,0,-.62,hand);box(.05,.05,.55,0xdd2222,0,0,-.9,hand);box(.06,.06,.1,0xffffff,0,0,-.75,hand);
+const pad=box(.32,.42,.03,0x8b5a2b,-.42,-.42,-.65,cam);pad.rotation.set(.5,.3,0);
+const mk=spr('⬇️',2.5);mk.visible=false;sc.add(mk);
+// human model + animation
+function human(sh,hr,fem,kid){const sk=R([0xf1c27d,0xe0a96d,0xc68642,0x8d5524]),g=new THREE.Group(),b=(w,h,d,c,x,y,z,p=g)=>box(w,h,d,c,x,y,z,p),pv=(p,x,y)=>{const q=new THREE.Group();q.position.set(x,y,0);p.add(q);return q},pn=0x1f2937;
+const tor=pv(g,0,1);b(.74,.9,.42,sh,0,.45,0,tor);b(.76,.1,.44,0x222222,0,.04,0,tor);b(.3,.1,.3,sk,0,.97,0,tor);
+const hd=pv(tor,0,1);b(.46,.46,.44,sk,0,.25,0,hd);b(.5,.16,.48,hr,0,.5,-.02,hd);b(.5,.3,.12,hr,0,.3,-.2,hd);b(.06,.12,.06,sk,0,.2,.25,hd);b(.06,.06,.06,0x111111,-.11,.3,.23,hd);b(.06,.06,.06,0x111111,.11,.3,.23,hd);b(.13,.03,.04,hr,-.11,.37,.23,hd);b(.13,.03,.04,hr,.11,.37,.23,hd);b(.06,.12,.06,sk,-.26,.25,0,hd);b(.06,.12,.06,sk,.26,.25,0,hd);
+const mo=b(.16,.04,.04,fem?0xe11d48:0xb91c1c,0,.1,.23,hd);if(fem){b(.54,.8,.14,hr,0,-.05,-.24,hd);b(.1,.55,.4,hr,-.28,0,-.02,hd);b(.1,.55,.4,hr,.28,0,-.02,hd);b(.2,.12,.1,0xff3b8d,.2,.5,.2,hd)}else{if(Math.random()<.4)b(.22,.05,.05,hr,0,.15,.23,hd);if(Math.random()<.5){b(.56,.08,.56,0x111111,0,.58,0,hd);b(.5,.06,.2,0x111111,0,.52,.3,hd)}}
+const te=[-.11,.11].map(x=>{const m=b(.04,.08,.03,0x38bdf8,x,.2,.25,hd);m.visible=false;return m});
+const arm=s=>{const a=pv(tor,s*.48,.82);b(.2,.4,.2,sh,0,-.2,0,a);const e=pv(a,0,-.4);b(.18,.36,.18,sh,0,-.18,0,e);b(.17,.17,.17,sk,0,-.42,0,e);return[a,e]};
+const leg=s=>{const l=pv(g,s*.18,1);b(.27,.47,.27,pn,0,-.24,0,l);const k=pv(l,0,-.47);b(.25,.45,.25,pn,0,-.22,0,k);b(.29,.14,.42,0x111111,0,-.46,.07,k);return[l,k]};
+const[al,el]=arm(-1),[ar,er]=arm(1),[ll,kl]=leg(-1),[lr,kr]=leg(1);if(fem)b(.86,.38,.52,R([0x7c3aed,0xdb2777,0x0ea5e9]),0,.86,0,g);g.scale.setScalar(kid?.5:.8);g.userData={tor,hd,mo,te,al,el,ar,er,ll,kl,lr,kr};return g}
+function anim(d,m,t){const u=d.userData,s=Math.sin(t*9);for(const k of['al','el','ar','er','ll','kl','lr','kr','tor','hd'])u[k].rotation.set(0,0,0);u.tor.position.y=1+Math.sin(t*2)*.012;u.mo.scale.y=1;u.te[0].visible=u.te[1].visible=false;d.position.y=0;
+if(m=='walk'){u.ll.rotation.x=s*.7;u.lr.rotation.x=-s*.7;u.kl.rotation.x=Math.max(0,-s)*.9;u.kr.rotation.x=Math.max(0,s)*.9;u.al.rotation.x=-s*.6;u.ar.rotation.x=s*.6;u.el.rotation.x=u.er.rotation.x=-.5;u.tor.rotation.y=s*.12;u.tor.rotation.x=.06;d.position.y=Math.abs(Math.cos(t*9))*.05}
+if(m=='talk'){u.ar.rotation.x=-.9+Math.sin(t*5)*.35;u.er.rotation.x=-1+Math.sin(t*9)*.5;u.al.rotation.x=-.3+Math.sin(t*3+1)*.2;u.el.rotation.x=-.9;u.hd.rotation.x=Math.sin(t*4)*.08;u.hd.rotation.y=Math.sin(t*1.7)*.25;u.tor.rotation.y=Math.sin(t*1.7)*.1;u.mo.scale.y=2+Math.sin(t*14)*1.2}
+if(m=='cry'){u.ar.rotation.x=u.al.rotation.x=-1;u.er.rotation.x=u.el.rotation.x=-1.7;u.ar.rotation.z=.25;u.al.rotation.z=-.25;u.hd.rotation.x=.35;u.tor.rotation.x=.25;u.tor.rotation.z=Math.sin(t*22)*.04;d.position.y=Math.abs(Math.sin(t*16))*.03;u.mo.scale.y=4;const f=(t*3)%1;u.te.forEach(x=>{x.visible=true;x.position.y=.2-f*.35})}
+if(m=='dance'){const q=Math.sin(t*10);u.ar.rotation.z=2.6+q*.3;u.al.rotation.z=-2.6+q*.3;u.er.rotation.z=u.el.rotation.z=q*.4;u.tor.rotation.z=q*.15;u.tor.rotation.y=q*.4;u.hd.rotation.z=-q*.2;u.ll.rotation.x=q*.4;u.lr.rotation.x=-q*.4;u.kl.rotation.x=Math.max(0,q)*.6;u.kr.rotation.x=Math.max(0,-q)*.6;d.position.y=Math.abs(q)*.25;u.mo.scale.y=3}
+if(m=='fight'){const q=Math.sin(t*12);u.ar.rotation.x=-1.4+q*.6;u.er.rotation.x=-.4;u.al.rotation.x=-1.4-q*.6;u.el.rotation.x=-.4;u.tor.rotation.y=q*.35;u.hd.rotation.x=.1;u.mo.scale.y=4;u.ll.rotation.x=.2;u.lr.rotation.x=-.2}
+if(m=='angry'){const q=Math.sin(t*20);u.ar.rotation.z=2.2;u.al.rotation.z=-2.2;u.er.rotation.z=u.el.rotation.z=q*.3;u.tor.rotation.z=q*.06;u.hd.rotation.y=q*.3;u.mo.scale.y=4}
+if(m=='wave'){u.ar.rotation.z=2.5;u.er.rotation.z=Math.sin(t*12)*.5;u.hd.rotation.z=.12;u.mo.scale.y=2}}
+// state
+const P={x:22,z:22},cars=[],keys={},bought={};let yaw=Math.PI/4,pitch=0,cur=null,act=null,tgt=null,money=100,fines=0,bad=0,gc=0,goal=4,lvl=1,spd=1,rng=22,bonus=1,locked=true,last=0,spawnT=0,wallT=0,tT=0,stepT=0,gT=0,drag=0;
+let sus=0,bribes=0,over=0,streak=0,susI=0,ia=0,dbl=0,slow=0,evT=30,forceW=0,wl=-9,lastEs='';function hud(){$('m').textContent='💰 '+money;$('s').textContent='🧾 Jarimalar: '+fines;$('x').textContent='❌ '+bad;$('gt').textContent=`🎯 Smena ${lvl}: ${gc}/${goal} aybdor`;$('bi').style.width=gc/goal*100+'%';$('sus').innerHTML='🕵️ Shubha <span class=bb><i style="width:'+sus+'%"></i></span>'}hud();
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2400)}
+const lockP=()=>{try{const q=rd.domElement.requestPointerLock();q&&q.catch&&q.catch(()=>{})}catch(e){}};
+const wg=new THREE.CylinderGeometry(.42,.42,.32,14),hg=new THREE.CylinderGeometry(.22,.22,.34,8),lg=new THREE.BoxGeometry(.5,.22,.08),hm=new THREE.MeshBasicMaterial({color:0xffffcc});
+function carModel(col,tp){const[L,CH,CL,CZ]=tp=='limo'?[8,.85,4.5,-.4]:tp=='bus'?[9,1.9,7.6,0]:R([[4.4,.75,2.3,-.2],[3.9,.85,2],[4.6,1,3,-.3],[5.2,1.1,3.6,-.1]]),g=new THREE.Group(),bx=(w,h,d,c,x,y,z)=>box(w,h,d,c,x,y,z,g),dk=0x1a1a1a,tm=new THREE.MeshBasicMaterial({color:0x661111}),wh=[];
+bx(2.1,.7,L,col,0,.65,0);bx(1.9,CH,CL,col,0,1+CH/2-.05,CZ);bx(1.97,CH*.6,CL-.45,0x9bd3f0,0,1+CH*.55,CZ);bx(1.8,.4,.5,col,0,1.1,L/2-.5);
+bx(2.14,.28,.2,dk,0,.45,L/2);bx(2.14,.28,.2,dk,0,.45,-L/2);bx(1.2,.16,.05,dk,0,.78,L/2+.02);bx(.7,.18,.04,0xffffff,0,.5,L/2+.12);bx(.7,.18,.04,0xffffff,0,.5,-L/2-.12);
+bx(.16,.16,.26,col,-1.1,1.15,CZ+CL/2-.2);bx(.16,.16,.26,col,1.1,1.15,CZ+CL/2-.2);
+for(const x of[-.7,.7]){let m=new THREE.Mesh(lg,hm);m.position.set(x,.85,L/2+.04);g.add(m);m=new THREE.Mesh(lg,tm);m.position.set(x,.85,-L/2-.04);g.add(m)}
+for(const[x,z]of[[-1,.3],[1,.3],[-1,-.3],[1,-.3]]){const w=new THREE.Group();w.position.set(x*1.02,.42,z*L*.5);const a=new THREE.Mesh(wg,M(0x111111)),h=new THREE.Mesh(hg,M(0xbbbbbb));a.rotation.z=h.rotation.z=Math.PI/2;w.add(a,h);g.add(w);wh.push(w)}
+if(tp=='wed'){bx(.5,.06,L*.55,0xff3b6b,0,1.05,L*.2);bx(1.9,.06,.3,0xff3b6b,0,1.05,L*.4);const q=spr('💍',2);q.position.set(0,2.8,0);g.add(q)}
+if(tp=='taxi'){bx(.9,.28,.45,0xffffff,0,1+CH+.15,CZ);bx(2.15,.1,.3,0x111111,0,.9,0)}
+if(tp=='clown')for(let i=0;i<5;i++)bx(2.16,.18,.45,new THREE.Color().setHSL(i/5,.9,.55),0,.95,-L/2+.6+i*(L-1.2)/4);
+if(tp=='neon')bx(2.5,.06,L+.8,0x00f0ff,0,.12,0);
+return{g,tm,wh}}
+function mkCar(rp,fl,ax,tpa){const axis=ax===undefined?(Math.random()<.5?0:1):ax,lane=fl===undefined?R([-9,-9,-9,-3,3,9,9,9]):fl,dir=lane<0?1:-1,p=rp===undefined?-155*dir:rp;
+if(rp!==undefined&&fl===undefined&&Math.abs(p)<30)return;if(fl===undefined&&cars.some(o=>o.axis==axis&&Math.abs(o.lat-lane)<2.6&&Math.abs(o.p()-p)<28))return;
+const gg=Math.random()<.5?'m':'f',tp=tpa||(fl===undefined&&Math.random()<.28?R(TY):null),col=tp&&TCOL[tp]!=null?new THREE.Color(TCOL[tp]):new THREE.Color().setHSL(Math.random(),.7,.5),m=carModel(col,tp),g=m.g;
+g.position.set(axis?lane:p,0,axis?p:lane);g.rotation.y=axis?(dir>0?0:Math.PI):(dir>0?Math.PI/2:-Math.PI/2);sc.add(g);
+const v=9+Math.random()*7;cars.push({g,axis,lane,dir,lat:lane,v,sp:v,st:0,t:0,col,wh:m.wh,tm:m.tm.color?m.tm:m.tm,done:Math.abs(lane)<5?1:0,guilty:Math.random()<.65,vi:pickVi(),gen:gg,name:R(gg=='m'?NM:NF),face:R(gg=='m'?FM:FF),q:R(gg=='m'?QM:QF),tp:tp,plate:R(["01","10","20","30","40","70","80","90"])+" "+(100+Math.random()*900|0)+" "+String.fromCharCode(65+Math.random()*26|0)+String.fromCharCode(65+Math.random()*26|0),p:()=>g.position[axis?'z':'x']});const c=cars[cars.length-1];c.fl=fl;special(c);c.kid=c.guilty&&V[c.vi][5]=='kid';if(c.kid)c.face=c.gen=='m'?'🧒':'👧';return c}
+function special(c){if(c.done||c.fl!==undefined)return;const r=Math.random();
+if(forceW||r<.05){forceW=0;c.wanted=1;c.guilty=true;c.vi=22+(Math.random()*5|0);c.v=c.sp=24;const s=spr('🚨',2.6);s.position.y=3.4;c.g.add(s)}
+else if(r<.15){c.em=Math.random()<.5?1:2;c.guilty=true;c.vi=11;c.v=c.sp=18;const s=spr('⚠️',2.2);s.position.y=3.2;c.g.add(s)}}
+for(let i=0;i<9;i++)mkCar((Math.random()-.5)*280);
+// dialog
+$('sel').innerHTML=V.map((v,i)=>`<option value=${i}>${v[1]} (+${v[2]})</option>`).join('');
+const say=t=>$('say').textContent=t,log=t=>$('log').innerHTML=`<div>${t}</div>`+$('log').innerHTML;
+function openD(c){cur=c;c.proven=false;c.busy=false;document.exitPointerLock&&document.exitPointerLock();$('face').textContent=c.face;$('nm').textContent=c.name+" · "+c.q[0]+(c.tp?" · "+TI[c.tp]:"")+" · "+c.plate;c.kid?setTimeout(()=>say(R(KID)),50):c.wed?setTimeout(()=>say(R(WEDG)),50):c.em?setTimeout(()=>say(c.em==1?R(EM1):R(EM2)),50):c.wanted?setTimeout(()=>say(R(WT)),50):0;say(c.tp&&Math.random()<.6?R(TL[c.tp]):Math.random()<.6?R(c.q.slice(1)):R(GR));$('log').innerHTML="";$('chk').innerHTML=Object.keys(C).map(k=>`<button data-k=${k}>${C[k]}</button>`).join("");$('talk').disabled=$('fine').disabled=$('free').disabled=$('tow').disabled=false;$('bribe').style.display='none';c.bribed=0;if(scan&&c.guilty){const b=$('chk').querySelector('[data-k='+V[c.vi][0]+']');if(b)b.style.outline='3px solid #fbbf24'}$('dlg').style.display="block"}
+function closeD(){$('dlg').style.display="none";const c=cur;cur=null;act=null;c.st=5;c.t=0;locked=false;lockP()}
+$('chk').onclick=e=>{const k=e.target.dataset.k;if(!k||!cur)return;e.target.disabled=true;const v=V[cur.vi];tone(900,1200,.1,'square',.1);
+if(k=='cab'&&!(cur.guilty&&v[0]=='cab')){const c=cur;return log('🚗 Salon: '+(c.em==1?'🤰 Orqada haqiqatan tugʻayotgan ayol! Yuzi oqarib ketgan':c.em==2?'🛞 Orqada faqat gʻildirak va yostiq... ayol yoʻq':'Salon toza ✅'))}
+const f=cur.guilty&&v[0]==k;if(f){cur.proven=true;const c0=cur;say(R(CAUGHT));setTimeout(()=>offerBribe(c0),1400)}
+log(f?`❗ <b>${C[k]}:</b> ${v[3]}`:`${C[k]}: hammasi joyida ✅`)};
+$('talk').onclick=()=>{if(!cur||cur.busy)return;S.boing();const c=cur;say(c.wed?R(WEDG):c.em==1?R(EM1):c.em==2?R(EM2):c.wanted?R(WT):Math.random()<.3?R(c.tp&&Math.random()<.6?TL[c.tp]:c.q.slice(1)):c.guilty?exc(c):R(OKS))};
+$('free').onclick=()=>{if(!cur||cur.busy)return;cur.busy=true;cur.mode='dance';let mm=cur.guilty?"Aybdorni qoʻyib yubordingiz! 😬":"Begunoh edi, yaxshi qaror 👍";if(cur.em==1){money+=200;sus=Math.max(0,sus-8);mm="🤰 Ayolni vaqtida yetkazdingiz! +200 💰 Inson ekansiz!";cur.mode='wave'}else if(cur.em==2)mm="😡 Aldandingiz! Orqada faqat gʻildirak va yostiq edi 🛞";if(cur.wanted)mm="😱 Qidiruvdagi jinoyatchini qoʻyib yubordingiz!";hud();toast(mm);say("Rahmat, inspektor! 😄");S.boing();setTimeout(closeD,900)};
+function won(c,mult,tag){streak++;sus=Math.max(0,sus-6);const r=Math.round(V[c.vi][2]*bonus*mult*(1+Math.min(streak-1,5)*.1)*(dbl>0?2:1)*(c.wanted?3:c.em==2?1.5:1));money+=r;fines++;gc++;setTimeout(S.cash,300);toast(`✅ ${tag} +${r} 💰`+(streak>1?` 🔥 seriya x${streak}`:'')+(c.em==2?' 🛞 Yolgʻon bahona!':'')+(c.wanted?' 🚨 Qidiruvdagi tutildi ×3!':'')+(dbl>0?' 🔥 Reyd ×2':''));if(gc>=goal){const bn=300*lvl;money+=bn;lvl++;gc=0;goal+=2;setTimeout(()=>toast(`🏆 Reja bajarildi! Bonus +${bn} 💰`),2500)}}
+$('fine').onclick=()=>{if(!cur||cur.busy)return;const i=+$('sel').value,c=cur;
+if(c.guilty&&i==c.vi&&!c.proven){S.bad();toast("Isbot yoʻq! Avval tekshirib, ayb toping 🔍");say("Isbotlang-chi? Hech narsa isbotlanmagan! 😏");return}
+c.busy=true;const f=c.gen=='f',rt=c.kid||c.em==1?'cry':c.wed?R(['angry','fight','angry','fight']):c.wanted?R(['fight','fight','angry']):R(['cry','cry','angry','angry','fight']);c.mode=rt=='cry'?'cry':'angry';
+if(rt=='cry'){S.cry();$('face').textContent='😭';say(R(f?CRYF:CRYM))}else if(rt=='angry'){S.bad();$('face').textContent='🤬';say(R(f?ANGF:ANGM))}else{S.bad();$('face').textContent='😡';say(R(f?FTF:FTM))}
+if(c.wed)say(R(WEDA));const sp=spr(rt=='cry'?'😭':rt=='angry'?'🤬':'😡',1.6);sp.position.set(0,2.6,0);c.dr.add(sp);
+if(c.em==1){streak=0;money=Math.max(0,money-300);bad++;setTimeout(S.bad,300);toast("🤰 Tugʻayotgan ayolga jarima?! Hamma sizdan nafratlandi −300 💰")}else if(c.guilty&&i==c.vi)won(c,1,"Jarima yozildi!");
+else{streak=0;money=Math.max(0,money-150);bad++;setTimeout(S.bad,300);toast("❌ Besabab jarima! −150 💰")}
+hud();setTimeout(()=>rt=='fight'?startFight(c):closeD(),2300)};
+$('tow').onclick=()=>{const c=cur;if(!c||c.busy)return;
+if(!(c.guilty&&V[c.vi][4])){S.bad();streak=0;bad++;money=Math.max(0,money-200);sus=Math.min(100,sus+8);hud();toast("❌ Bu ogʻir jinoyat emas! Mashinani noqonuniy olib qoʻydingiz −200 💰");return}
+if(!c.proven){S.bad();toast("Isbot yoʻq! Avval tekshirib, ayb toping 🔍");say("Isbotlang-chi? Hech narsa isbotlanmagan! 😏");return}
+c.busy=true;c.mode=c.wanted?'angry':'cry';S.cry();say(R(c.kid?["Dadam meni oʻldiradi... 😭"]:c.wanted?["Meni topdingiz... 😞"]:["Mashinamni olib ketmang, iltimos! 😭"]));
+won(c,1.6,c.kid?"Mashina jarima maydoniga olindi, bola ota-onasiga topshirildi 🚛":"Mashina jarima maydoniga olindi! 🚛");hud();
+setTimeout(()=>{$('dlg').style.display='none';cur=null;act=null;locked=false;lockP();if(c.dr)sc.remove(c.dr);sc.remove(c.g);const k=cars.indexOf(c);if(k>=0)cars.splice(k,1)},1800)};
+// fight
+let F=null;
+function startFight(c){$('dlg').style.display='none';cur=null;c.st=7;c.t=0;act=c;locked=true;document.exitPointerLock&&document.exitPointerLock();toast("🥊 Haydovchi sizga tashlandi!")}
+function beginFight(c){F={c,hp:100,php:100,t:1,cd:0,blk:0};$('fn').textContent=c.face+' '+c.name;$('fight').style.display='block';fb()}
+function fb(){$('fe').style.width=Math.max(0,F.hp)+'%';$('fp').style.width=Math.max(0,F.php)+'%'}
+function hit(){if(!F||F.cd>0)return;F.cd=.3;F.hp-=(9+Math.random()*7)*(glove?1.5:1);gT=1;S.thud();fb();if(F.hp<=0)endFight(1)}
+function block(){if(!F)return;F.blk=.9;S.boing()}
+function endFight(w){const c=F.c;F=null;$('fight').style.display='none';act=null;
+if(w){money+=60;sus=Math.min(100,sus+3);c.mode='cry';toast("💪 Tinchlantirdingiz! +60 💰 (kuch ishlatish haqida hisobot yozildi)")}else{money=Math.max(0,money-200);sus=Math.min(100,sus+6);c.mode='angry';toast("🤕 Haydovchi sizni urib ketdi! −200 💰");S.bad()}
+c.st=5;c.t=0;locked=false;lockP();hud()}
+$('fh').onclick=hit;$('fbk').onclick=block;
+// NPCs, events, whistle
+S.siren=()=>{tone(700,1000,.2,'sine',.1);tone(1000,700,.2,'sine',.1,.2)};
+const EM1=["Xotinim tugʻyapti, orqada oʻtiribdi!! Tezroq, iltimos! 🤰😭","Ayolimni ogʻriq tutdi, kasalxonaga shoshyapman! 🏥"],EM2=["Xotinim tugʻyapti!!! (koʻzini qisdi) ...shoshilinch... 🤰","Tugʻruq... hozir... ikkinchi marta tugʻyapti... 🤰","Xotinim kasalxonada tugʻyapti... ha, uyda ham... ikkita xotinim bor 🤰🤰"],WT=["Men oddiy boʻyoqchiman, nega meni qidirishayotganini bilmayman 🕵️","Qochmayapman, shunchaki mashina bilan yugurish mashgʻulotida edim 🏃","Men jinoyatchi emas, aktyorman! Film suratga olyapmiz 🎭","Bu mashina meniki emas, men uni shunchaki sinab koʻryapman 🔑","Menga oʻxshagan odam koʻp, men ularning eng chiroylisiman 😎"];
+const peds=[],chs=[],PL=["GAI aka, salom! 👋","Bugun jarima yoʻqmi? 😏","Mashinam qani, ha? 🤔","Men piyodaman, tegmang! 😤","Bu yoʻl qayoqqa ketadi? 🗺️","Yaxshi ish qilyapsiz, inspektor! 👍","Menga ham hushtak chaling! 🎵","Bugun ob-havo zoʻr-a? ☀️"];
+function bubble(s){const c=document.createElement('canvas');c.width=512;c.height=96;const x=c.getContext('2d');x.fillStyle='#fff';x.beginPath();(x.roundRect||x.rect).call(x,4,4,504,70,28);x.fill();x.fillStyle='#111';x.font='bold 34px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(s,256,40);const m=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));m.scale.set(6,1.1,1);return m}
+for(let i=0;i<10;i++){const g=human(R([0xf59e0b,0x10b981,0x6366f1,0xec4899,0x14b8a6]),R([0x222222,0x6b4423,0x999999,0xc9a227]),i%4<2),ax=i%2,sg=R([-1,1]),a0=sg*(17+Math.random()*51),lat=R([-1,1])*(14.5+(Math.random()-.5)*1.4);g.position.set(ax?lat:a0,0,ax?a0:lat);sc.add(g);peds.push({g,ax,sg,dr:sg,mode:'walk',wt:0,bub:null,bt:0,ph:Math.random()*9})}
+function say2(p,s,d){if(p.bub)p.g.remove(p.bub);p.bub=bubble(s);p.bub.position.set(0,3.8,0);p.g.add(p.bub);p.bt=d}
+function whistle(){if(tT-wl<1.2)return;wl=tT;S.whistle();gT=1;let n=0;for(const p of peds)if(Math.hypot(p.g.position.x-P.x,p.g.position.z-P.z)<35){p.mode='wave';p.wt=2.2;n++;say2(p,"Salom, inspektor! 🫡",2.2)}
+if(n&&Math.random()<.3){money+=15;hud();setTimeout(S.cash,200);toast("🪙 Piyoda hushtakdan qoʻrqib 15 tanga tashlab qochdi!")}}
+function ann(m){toast(m);S.boing()}
+function doEvent(){const r=Math.random();
+if(r<.22){dbl=30;ann("🔥 REYD KUNI! 30 soniya mukofot ×2")}
+else if(r<.44){ia=20;ann("🕵️ Ichki nazorat yaqin atrofda! 20 soniya pora olmang!")}
+else if(r<.62){slow=8;const cx=Math.max(-60,Math.min(60,P.x+12));for(let i=0;i<6;i++){const s=spr('🚶',2);s.position.set(cx+(i-3)*1.3,1,-14-i*1.5);sc.add(s);chs.push({s})}ann("🚶 Piyodalar yoʻlni kesib oʻtyapti! Mashinalar sekinlashdi")}
+else if(r<.82){const ax=Math.random()<.5?0:1;for(let k=0;k<4;k++){const c=mkCar(-155-k*14,-9,ax,'wed');if(c){c.wed=1;c.guilty=true;c.vi=R([3,4,7,11,12,15]);c.v=c.sp=13;const s=spr(k?'🎀':'👰🤵',3);s.position.y=3.2;c.g.add(s)}}ann("💒 Toʻy karvoni oʻtyapti! Ularni toʻxtatib, asabini buzing 😈")}
+else{forceW=1;for(let k=0;k<12&&forceW;k++)mkCar();ann("🚨 Qidiruvdagi mashina yoʻlda! Chekka qatordagi 🚨 ga qarang")}}
+function upd(dt){
+for(const p of peds){const d=p.g.position,a=p.ax?'z':'x';if(p.wt>0){p.wt-=dt;if(p.wt<=0)p.mode='walk'}
+if(p.mode=='walk'){d[a]+=p.dr*1.6*dt;const m=d[a]*p.sg;if(m>68)p.dr=-p.sg;if(m<17)p.dr=p.sg;p.g.rotation.y=p.ax?(p.dr>0?0:Math.PI):(p.dr>0?Math.PI/2:-Math.PI/2)}else p.g.rotation.y=Math.atan2(P.x-d.x,P.z-d.z);
+anim(p.g,p.mode,tT+p.ph);
+if(p.bub){p.bt-=dt;if(p.bt<0){p.g.remove(p.bub);p.bub=null}}else if(Math.hypot(d.x-P.x,d.z-P.z)<14&&Math.random()<dt*.12)say2(p,R(PL),3)}
+dbl=Math.max(0,dbl-dt);ia=Math.max(0,ia-dt);slow=Math.max(0,slow-dt);
+if(started&&!over){evT-=dt;if(evT<0){evT=40+Math.random()*30;doEvent()}}
+for(let i=chs.length-1;i>=0;i--){const h=chs[i];h.s.position.z+=2.4*dt;h.s.position.y=.9+Math.abs(Math.sin(tT*9+i))*.5;if(h.s.position.z>15){sc.remove(h.s);chs.splice(i,1)}}
+const es=(dbl>0?`🔥 Reyd ×2 ${dbl|0}s  `:'')+(ia>0?`🕵️ Ichki nazorat ${ia|0}s`:'');if(es!==lastEs){lastEs=es;const e=$('ev');e.textContent=es;e.style.display=es?'block':'none'}}
+// bribe + game over
+OKS.push("Men 20 yildan beri haydayman, mashinam ham meni tanimaydi 😅","Menda hamma narsa joyida, hatto vijdonim ham! 😇","Inspektor aka, siz juda yaxshi odamga oʻxshaysiz! 🥰");
+const CAUGHT=["Bu... bu menikimas! Kimdir yashirib qoʻygan! 😱","Ie, bu qayerdan chiqdi? Men koʻrmagandim-ku! 🤔","Bu soxta! Mening dushmanlarim qilgan! 😤","Hmm... Siz buni qanday topdingiz? Siz ekstrasensmisiz? 🔮"];
+const BR=["Aka, shu yerning oʻzida kelishib qoʻya qolaylik, mana ozgina 'yoʻl puli' 💵","Inspektor aka, hech kimga aytmang, mana sizga 'yordam puli' 🤫","Jarima qogʻozi chiroyli emas, mana bundan chiroylisi — pul! 💵","Hamma narsa kelishuv bilan, aka! Mana 'bayram puli' 🎁","Ukam, ayol kishiga yon bering, mana ozgina 'sovgʻa puli' 🎁"];
+function offerBribe(c){if(cur!==c||c.busy||c.bribed||c.em==1||c.kid||Math.random()>.65)return;c.bribed=1;c.amt=Math.round(V[c.vi][2]*(1.4+Math.random()*.8)*(c.wanted?2.5:1));say(R(BR)+` (+${c.amt} 💰)`);$('bt').textContent=`💵 Olish (+${c.amt})`;$('bribe').style.display='block';$('talk').disabled=$('fine').disabled=$('free').disabled=$('tow').disabled=true;tone(500,800,.1,'triangle',.1)}
+function gameOver(m){if(over)return;over=1;locked=true;document.exitPointerLock&&document.exitPointerLock();$('dlg').style.display='none';S.bad();$('om').textContent=m;$('os').innerHTML=`🧾 Jarimalar: ${fines} · 💵 Pora: ${bribes} · 💰 Pul: ${money}`;$('over').style.display='block'}
+$('bt').onclick=()=>{const c=cur;if(!c||c.busy)return;const pr=(ia>0?.9:.08+sus/250)*(bcam?.5:1);c.busy=true;money+=c.amt;bribes++;sus=Math.min(100,sus+22+Math.random()*8);S.cash();$('bribe').style.display='none';say("Rahmat, aka! Siz haqiqiy inspektorsiz! 😄");c.mode='dance';hud();
+if(Math.random()<pr)return setTimeout(()=>gameOver("Yashirin kamera sizni pora olayotganingizda suratga oldi! 📹"),1300);
+if(sus>=100)return setTimeout(()=>gameOver("Ichki nazorat koʻp shubhalar tufayli sizni ishdan boʻshatdi."),1300);
+toast(`💵 Pora olindi +${c.amt}... vijdon-chi? 🤔`);setTimeout(closeD,1500)};
+$('br').onclick=()=>{const c=cur;if(!c||c.busy)return;$('bribe').style.display='none';$('talk').disabled=$('fine').disabled=$('free').disabled=$('tow').disabled=false;sus=Math.max(0,sus-4);money+=25;hud();say("Hmm... Yaxshi, qonun boʻyicha boʻlsin 😒");toast("Halol qaror! +25 💰 va shubha kamaydi ✅")};
+// shop
+let scan=0,armor=0,glove=0,lawyer=0,bcam=0,jx=0,jy=0;
+const WEDG=["Toʻyga kechikyapmiz! Kelin kutib oʻtiribdi, tezroq boʻling! 💍","Inspektor aka, bu toʻy karvoni-ku, hurmat qiling! 🎊","Bizni toʻxtatdingizmi? Hammamiz sizni toʻyga chaqirmaymiz! 😤"],WEDA=["Toʻyimni buzdingiz! Kelin yigʻlayapti, mehmonlar kutyapti! 😡","Bu toʻy karvoni-ku! Uyat emasmi?! 🤬","Qaynotam bilib qolsa, sizni ham toʻyga chaqirmaydi! 😤"];
+const IT=[["👟 Krossovka (yurish +30%)",250,()=>spd*=1.3],["📣 Megafon (toʻxtatish masofasi +10)",350,()=>rng+=10],["🛴 Elektr skuter (yurish +60%)",700,()=>spd*=1.6],["🏅 Oltin nishon (mukofot +30%)",500,()=>bonus=1.3],
+["🔍 Skaner (aybli kategoriya yoritiladi)",400,()=>scan=1],["🦺 Bronejilet (jangda zarar −50%)",450,()=>armor=1],["🥊 Boks qoʻlqopi (zarba +50%)",300,()=>glove=1],["⚖️ Advokat (shubha 3× tez kamayadi)",600,()=>lawyer=1],["📹 Nagrudnik kamera (pora xavfi −50%)",500,()=>bcam=1],["🚁 Dron (toʻxtatish masofasi +25)",650,()=>rng+=25],["🏍️ Motosikl (yurish +120%)",1200,()=>spd*=2.2],["💎 Platina nishon (mukofot +50% yana)",1500,()=>bonus+=.5]];
+function drawShop(){$('items').innerHTML=IT.map((t,i)=>`<div><button data-i=${i} ${bought[i]||money<t[1]?'disabled':''}>${bought[i]?'✔ ':''}${t[0]} — ${t[1]} 💰</button></div>`).join("")}
+$('items').onclick=e=>{const i=e.target.dataset.i;if(i==null||bought[i]||money<IT[i][1])return;money-=IT[i][1];bought[i]=1;IT[i][2]();S.cash();hud();drawShop()};
+const closeShop=()=>{$('shop').style.display='none';locked=false;lockP()};$('cls').onclick=closeShop;
+const shopD=()=>Math.hypot(P.x-32,P.z-32);
+// input
+$('go').onclick=()=>{started=true;locked=false;$('intro').style.display='none';S.whistle();lockP()};
+rd.domElement.onclick=()=>{if(!locked&&!document.pointerLockElement)lockP()};
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=1;if(F){if(k==' '||k=='j'){e.preventDefault();hit()}if(k=='b'||k=='k')block();return}if(k=='escape'&&$('shop').style.display=='block')closeShop();if(locked)return;
+if(k==' '){e.preventDefault();whistle()}if(k=='e'&&!tgt)toast("Chekka qatordagi mashinaga qarang 🎯");if(k=='e'&&tgt){const c=tgt;c.st=1;c.t=0;c.mode='talk';act=c;locked=true;gT=1;S.whistle();toast("Toʻxtang! 🛑")}
+if(k=='f'){if(shopD()<16){locked=true;document.exitPointerLock&&document.exitPointerLock();drawShop();$('shop').style.display='block'}else toast("Doʻkon — sariq bino 🏪 Yaqinlashing")}});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+rd.domElement.onpointerdown=()=>drag=1;addEventListener('pointerup',()=>drag=0);
+addEventListener('mousemove',e=>{if(locked||!(document.pointerLockElement||drag))return;yaw-=e.movementX*.0025;pitch=Math.max(-1.2,Math.min(1.2,pitch-e.movementY*.0025))});
+// car sequence
+function seq(c,dt){c.t+=dt;const g=c.g,r=g.rotation.y;
+if(c.st==1&&c.sp<.4&&Math.abs(c.lat-Math.sign(c.lane)*11.8)<.4){c.st=2;c.t=0;S.door();c.sd=((P.x-g.position.x)*Math.cos(r)-(P.z-g.position.z)*Math.sin(r))>0?1:-1;
+c.door=new THREE.Group();c.door.position.set(c.sd*1.06,1,.8);box(.08,.9,1.2,c.col,0,0,-.6,c.door);g.add(c.door);
+c.ex=g.position.x+Math.cos(r)*c.sd*1.7;c.ez=g.position.z-Math.sin(r)*c.sd*1.7;c.dr=human(R([0xdc2626,0x16a34a,0x9333ea,0xea580c,0x0891b2]),R([0x222222,0x6b4423,0xc9a227,0x999999]),c.gen=='f',c.kid);c.dr.position.set(c.ex,0,c.ez);sc.add(c.dr);c.dr.visible=false}
+if(c.st==2){c.door.rotation.y=-c.sd*1.3*Math.min(1,c.t/.6);if(c.t>.4)c.dr.visible=true;if(c.t>.8){c.st=3;const dx=P.x-c.ex,dz=P.z-c.ez,l=Math.hypot(dx,dz);c.tx=P.x-dx/l*2.6;c.tz=P.z-dz/l*2.6}}
+const d=c.dr;if(!d&&c.st!=6)return;
+if(c.st==3||c.st==5){const tx=c.st==3?c.tx:c.ex,tz=c.st==3?c.tz:c.ez,vx=tx-d.position.x,vz=tz-d.position.z,l=Math.hypot(vx,vz),sp=(c.st==5&&(c.mode=='cry'||c.mode=='angry')?4.5:3.4)*dt;
+if(l<sp+.05){if(c.st==3){c.st=4;openD(c)}else{c.st=6;c.t=0;sc.remove(d);c.dr=null}}else{d.position.x+=vx/l*sp;d.position.z+=vz/l*sp;d.rotation.y=Math.atan2(vx,vz)}anim(d,'walk',tT)}
+else if(c.st==4){d.rotation.y=Math.atan2(P.x-d.position.x,P.z-d.position.z);anim(d,c.mode||'talk',tT)}
+else if(c.st==7){const vx=P.x-d.position.x,vz=P.z-d.position.z,l=Math.hypot(vx,vz),sp=5*dt;if(l<2.4){c.st=8;beginFight(c)}else{d.position.x+=vx/l*sp;d.position.z+=vz/l*sp;d.rotation.y=Math.atan2(vx,vz);anim(d,'walk',tT*1.6)}}
+else if(c.st==8){d.rotation.y=Math.atan2(P.x-d.position.x,P.z-d.position.z);anim(d,'fight',tT)}
+if(c.st==6){c.door.rotation.y=-c.sd*1.3*Math.max(0,1-c.t/.5);if(c.t>.6&&!cars.some(o=>o!==c&&o.axis==c.axis&&Math.abs(o.lat-c.lane)<2.6&&(o.p()-c.p())*c.dir>-30&&(o.p()-c.p())*c.dir<12)){g.remove(c.door);c.st=0;c.done=1;S.door()}}}
+// loop
+function loop(t){requestAnimationFrame(loop);const dt=Math.min((t-last)/1000||0,.05);last=t;tT+=dt;sus=Math.max(0,sus-dt*(lawyer?.45:.15));if(Math.floor(sus)!=susI){susI=Math.floor(sus);hud()}
+const sx=-Math.sin(yaw),sz=-Math.cos(yaw);let mv=0;
+if(keys.arrowleft)yaw+=dt*2;if(keys.arrowright)yaw-=dt*2;
+if(!locked){const mz=Math.max(-1,Math.min(1,(keys.w?1:0)-(keys.s?1:0)-jy)),mx=Math.max(-1,Math.min(1,(keys.d?1:0)-(keys.a?1:0)+jx));let vx=sx*mz+Math.cos(yaw)*mx,vz=sz*mz-Math.sin(yaw)*mx;const l=Math.hypot(vx,vz);
+if(l){mv=1;const k=(keys.shift?1.6:1)*6*spd*dt/l;P.x+=vx*k;P.z+=vz*k;stepT-=dt*(keys.shift?1.6:1);if(stepT<0){stepT=.4;S.step()}}
+const L=70;if(Math.abs(P.x)>L||Math.abs(P.z)>L){P.x=Math.max(-L,Math.min(L,P.x));P.z=Math.max(-L,Math.min(L,P.z));if(tT-wallT>1.5){wallT=tT;S.thud();toast("Koʻrinmas devor! 🧱")}}}
+if(act){const o=act.dr&&act.st>2?act.dr:act.g,dx=o.position.x-P.x,dz=o.position.z-P.z;let d=Math.atan2(-dx,-dz)-yaw;d=Math.atan2(Math.sin(d),Math.cos(d));yaw+=d*Math.min(1,dt*3);pitch+=(-.05-pitch)*Math.min(1,dt*3)}
+spawnT-=dt;if(spawnT<0){spawnT=2.2;if(cars.length<14)mkCar()}
+tgt=null;let bd=rng;
+for(let i=cars.length-1;i>=0;i--){const c=cars[i],p=c.p(),dist=-p*c.dir;let tv=c.st?0:c.v*(slow>0?.4:1);
+if(!c.st){for(const o of cars)if(o!==c&&o.axis==c.axis&&Math.abs(o.lat-c.lat)<2.6){const d=(o.p()-p)*c.dir;if(d>0&&d<40)tv=Math.min(tv,Math.max(0,o.sp+.35*(d-7)))}
+if(dist>14.5&&dist<40&&cars.some(o=>!o.st&&o.axis!=c.axis&&Math.abs(o.p())<(c.axis?24:14.5)))tv=Math.min(tv,Math.max(0,(dist-17)*.35))}
+c.lat+=((c.st?Math.sign(c.lane)*11.8:c.lane)-c.lat)*Math.min(1,dt*1.3);
+c.sp+=(tv-c.sp)*Math.min(1,dt*(c.st?1.2:1.5));if(c.st&&c.sp<.05)c.sp=0;
+c.g.position[c.axis?'z':'x']+=c.dir*c.sp*dt;c.g.position[c.axis?'x':'z']=c.lat;
+for(const w of c.wh)w.rotation.x+=c.sp*dt/.42;c.tm.color.set(c.st||c.sp<c.v-2?0xff2222:0x661111);
+if(c.st)seq(c,dt);
+if(started&&c.g.position.distanceTo(cam.position)<20&&Math.random()<dt*.1)S.honk();if(c.wed&&c.g.position.distanceTo(cam.position)<70&&Math.random()<dt*(c.st?4:1.2))S.honk();if(c.wanted&&c.g.position.distanceTo(cam.position)<70&&Math.random()<dt*1.5)S.siren();
+if(c.p()*c.dir>165&&!c.st){sc.remove(c.g);cars.splice(i,1);continue}
+if(!locked&&!c.st&&!c.done&&Math.abs(c.p())>28){const vx=c.g.position.x-P.x,vz=c.g.position.z-P.z,d=Math.hypot(vx,vz);if(d<bd&&(vx*sx+vz*sz)/d>.9){bd=d;tgt=c}}}
+if(F){F.cd=Math.max(0,F.cd-dt);F.blk=Math.max(0,F.blk-dt);F.t-=dt;if(F.t<=0){F.t=.8+Math.random()*.4;if(F.blk<=0){F.php-=(6+Math.random()*6)*(armor?.5:1);S.thud()}fb();if(F.php<=0)endFight(0)}}
+upd(dt);mk.visible=!!tgt;if(tgt)mk.position.set(tgt.g.position.x,4.5+Math.sin(tT*6)*.3,tgt.g.position.z);
+const pr=$('prompt');if(locked)pr.style.display='none';else if(shopD()<16){pr.style.display='block';pr.innerHTML='<kbd>F</kbd> Doʻkonga kirish 🏪'}else if(tgt){pr.style.display='block';pr.innerHTML=`<kbd>E</kbd> Toʻxtatish · ${tgt.plate}`}else pr.style.display='none';
+gT=Math.max(0,gT-dt*1.1);hand.rotation.x=Math.sin(Math.min(1,gT*1.4)*Math.PI/2)*1.1;hand.position.y=-.45+(mv?Math.sin(tT*12)*.02:Math.sin(tT*2)*.004);
+cam.position.set(P.x,1.7+(mv?Math.abs(Math.sin(tT*6*(keys.shift?1.6:1)))*.07:0),P.z);cam.rotation.set(pitch,yaw,0);rd.render(sc,cam)}
+const TOUCH=matchMedia('(pointer:coarse)').matches;
+if(TOUCH){document.body.classList.add('touch');
+const joy=$('joy'),kn=$('knob');let jid=null;
+const jm=t=>{const r=joy.getBoundingClientRect();let dx=(t.clientX-r.left-r.width/2)/(r.width/2),dy=(t.clientY-r.top-r.height/2)/(r.height/2);const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}jx=dx;jy=dy;kn.style.transform=`translate(${dx*35}px,${dy*35}px)`};
+joy.addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];jid=t.identifier;jm(t)},{passive:false});
+joy.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier==jid)jm(t)},{passive:false});
+const je=e=>{for(const t of e.changedTouches)if(t.identifier==jid){jid=null;jx=jy=0;kn.style.transform=''}};joy.addEventListener('touchend',je);joy.addEventListener('touchcancel',je);
+let lid=null,lx=0,ly=0;const cv=rd.domElement;
+cv.addEventListener('touchstart',e=>{const t=e.changedTouches[0];if(lid==null){lid=t.identifier;lx=t.clientX;ly=t.clientY}},{passive:true});
+cv.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier==lid){if(!locked){yaw-=(t.clientX-lx)*.005;pitch=Math.max(-1.2,Math.min(1.2,pitch-(t.clientY-ly)*.005))}lx=t.clientX;ly=t.clientY}},{passive:false});
+const le=e=>{for(const t of e.changedTouches)if(t.identifier==lid)lid=null};cv.addEventListener('touchend',le);cv.addEventListener('touchcancel',le);
+const kk=k=>{dispatchEvent(new KeyboardEvent('keydown',{key:k}));dispatchEvent(new KeyboardEvent('keyup',{key:k}))};
+for(const[id,k]of[['tE','e'],['tW',' '],['tF','f']])$(id).addEventListener('touchstart',e=>{e.preventDefault();kk(k)},{passive:false});
+$('tR').addEventListener('touchstart',e=>{e.preventDefault();keys.shift=keys.shift?0:1;$('tR').style.background=keys.shift?'#fbbf24':''},{passive:false});
+toast('📱 Telefon rejimi: chapda joystik, oʻngda tugmalar, ekranni suring — qarash');}
+requestAnimationFrame(loop);
+</script></body></html>
