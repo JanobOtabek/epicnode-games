@@ -1,6 +1,82 @@
 {
   "games": [
     {
+      "id": "bodycam-ombor",
+      "title": "BodyCam: Zararlangan ombor",
+      "category": "Jang",
+      "tags": [
+        "3D",
+        "Zombi",
+        "Dahshat",
+        "Otishma",
+        "BodyCam"
+      ],
+      "thumb": "games/bodycam-ombor/thumb.jpg",
+      "path": "games/bodycam-ombor/index.html",
+      "featured": false,
+      "added": "2026-12-11",
+      "short": "Qorong'i omborda bodycam bilan zombi to'lqinlariga qarshi omon qoling.",
+      "description": "BodyCam: Zararlangan ombor — birinchi shaxs ko'rinishidagi dahshat otishma o'yini. Siz ko'kragingizdagi kamera orqali qorong'i omborni ko'rasiz va zombi to'lqinlariga qarshi kurashasiz. To'pponcha, drobovik, mushtlar va ilmoqdan foydalaning, zombilarni ushlab uloqtiring. Har uchinchi to'lqinda ulkan boss keladi. O'yin kompyuterda ham, telefonda ham o'ynaladi.",
+      "howto": [
+        "Boshlash tugmasini bosing",
+        "Zombilarni yaqinlashtirmasdan yo'q qiling, boshga otish kuchliroq",
+        "Yashil quti salomatlik, sariq quti drobovik o'qini beradi",
+        "Qurshovda qolsangiz, sakrab qoching, sirpaning yoki ilmoq ishlating",
+        "Har 3-to'lqindagi bossni yengib, rekord o'rnating"
+      ],
+      "controls": [
+        [
+          "W A S D",
+          "Yurish"
+        ],
+        [
+          "Shift",
+          "Tez yugurish"
+        ],
+        [
+          "Chap tugma",
+          "Otish"
+        ],
+        [
+          "O'ng tugma / F",
+          "Musht"
+        ],
+        [
+          "E",
+          "Ushlash va uloqtirish"
+        ],
+        [
+          "Space",
+          "Sakrab qochish"
+        ],
+        [
+          "C",
+          "Sirpanish"
+        ],
+        [
+          "Q",
+          "Ilmoq"
+        ],
+        [
+          "1 / 2",
+          "To'pponcha / Drobovik"
+        ],
+        [
+          "R",
+          "Qayta o'qlash"
+        ],
+        [
+          "Esc",
+          "Pauza"
+        ],
+        [
+          "Telefon",
+          "Ekrandagi tugmalar"
+        ]
+      ],
+      "mobile": true
+    },
+    {
       "id": "gai-simulator",
       "title": "GAI Simulator",
       "category": "Sarguzasht",
